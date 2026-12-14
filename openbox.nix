@@ -92,7 +92,7 @@ let
     <?xml version="1.0" encoding="UTF-8"?>
     <openbox_menu xmlns="http://openbox.org/3.4/menu">
       <menu id="root-menu" label="Приложения">
-        <item label="Приложения"><action name="Execute"><command>rofi -show drun -config /etc/xdg/lite-openbox/rofi.rasi</command></action></item>
+        <item label="Приложения"><action name="Execute"><command>rofi -show drun -theme /etc/xdg/lite-openbox/rofi.rasi</command></action></item>
         <item label="Терминал"><action name="Execute"><command>lite-terminal</command></action></item>
         <item label="Файлы"><action name="Execute"><command>thunar</command></action></item>
         <separator/>
@@ -131,7 +131,7 @@ let
     keyboard=root.find(tag("keyboard"))
     for key, cmd in {
         "W-Return":"lite-terminal", "W-e":"thunar",
-        "W-space":"rofi -show drun -config /etc/xdg/lite-openbox/rofi.rasi",
+        "W-space":"rofi -show drun -theme /etc/xdg/lite-openbox/rofi.rasi",
         "XF86MonBrightnessUp":"brightnessctl -c backlight set +5%",
         "XF86MonBrightnessDown":"brightnessctl -c backlight -n 1 set 5%-"
     }.items():
@@ -180,8 +180,8 @@ let
     type = custom/text
     content = MENU
     content-foreground = ${"$"}{colors.accent}
-    click-left = rofi -show drun -config /etc/xdg/lite-openbox/rofi.rasi
-    click-right = rofi -show window -config /etc/xdg/lite-openbox/rofi.rasi
+    click-left = rofi -show drun -theme /etc/xdg/lite-openbox/rofi.rasi
+    click-right = rofi -show window -theme /etc/xdg/lite-openbox/rofi.rasi
 
     [module/desktops]
     type = internal/xworkspaces
@@ -198,7 +198,7 @@ let
     [module/windows]
     type = custom/text
     content = Окна
-    click-left = rofi -show window -config /etc/xdg/lite-openbox/rofi.rasi
+    click-left = rofi -show window -theme /etc/xdg/lite-openbox/rofi.rasi
 
     [module/title]
     type = internal/xwindow
@@ -274,6 +274,7 @@ let
     ${pkgs.xorg.xset}/bin/xset s off
     ${pkgs.xorg.xset}/bin/xset +dpms
     ${pkgs.xorg.xset}/bin/xset dpms 0 0 300
+    ${pkgs.picom}/bin/picom --config /etc/xdg/lite-openbox/picom.conf &
     ${pkgs.polybar}/bin/polybar -c "${bar}" main &
     ${pkgs.dunst}/bin/dunst &
     ${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1 &
@@ -289,6 +290,7 @@ in {
       autoLogin.timeout = 0;
     };
     displayManager.sessionCommands = ''
+      ${pkgs.xsettingsd}/bin/xsettingsd -c /etc/xdg/lite-openbox/xsettingsd.conf &
       cfg="$HOME/.config/openbox"
       mkdir -p "$cfg"
       for item in rc.xml menu.xml autostart; do
@@ -309,6 +311,7 @@ in {
   environment.pathsToLink = [ "/share" ];
   environment.systemPackages = with pkgs; [
     polybar rofi alacritty terminal thunar feh dunst brightnessctl brightnessWidget
+    picom xsettingsd
     zenity networkmanager_dmenu networkmanagerapplet pavucontrol polkit_gnome
     kdePackages.breeze-icons hicolor-icon-theme gnome-themes-extra theme
   ];
@@ -324,7 +327,7 @@ in {
   environment.etc."xdg/lite-openbox/autostart".source = autostart;
   environment.etc."xdg/lite-openbox/network.ini".text = ''
     [dmenu]
-    dmenu_command = rofi -config /etc/xdg/lite-openbox/rofi.rasi
+    dmenu_command = rofi -theme /etc/xdg/lite-openbox/rofi.rasi
     prompt = Сеть
     compact = True
     list_saved = True
@@ -335,16 +338,68 @@ in {
     gui = nm-connection-editor
     terminal = lite-terminal
   '';
+  environment.etc."xdg/lite-openbox/picom.conf".text = ''
+    backend = "xrender";
+    vsync = true;
+    use-damage = true;
+    unredir-if-possible = false;
+    shadow = false;
+    fading = false;
+    blur-method = "none";
+  '';
+  environment.etc."xdg/lite-openbox/xsettingsd.conf".text = ''
+    Net/ThemeName "Adwaita-dark"
+    Net/IconThemeName "breeze-dark"
+    Gtk/FontName "DejaVu Sans 10"
+  '';
   environment.etc."xdg/lite-openbox/rofi.rasi".text = ''
-    * { bg: #202223; fg: #d9dcce; accent: #c8cb93; background-color: transparent; text-color: @fg; font: "DejaVu Sans 11"; }
-    window { width: 420px; background-color: @bg; border: 1px; border-color: @accent; border-radius: 6px; padding: 12px; }
-    mainbox { spacing: 8px; }
-    inputbar { spacing: 8px; padding: 6px; }
-    listview { lines: 9; spacing: 2px; }
-    element { padding: 6px; border-radius: 3px; }
-    element selected { background-color: #414a38; text-color: @accent; }
+    * {
+      bg: #202223;
+      fg: #cbd0c8;
+      accent: #c8cb93;
+      muted: #8a8d85;
+      selection: #414a38;
+      background: @bg;
+      foreground: @fg;
+      normal-background: @bg;
+      normal-foreground: @fg;
+      alternate-normal-background: @bg;
+      alternate-normal-foreground: @fg;
+      active-background: @bg;
+      active-foreground: @accent;
+      alternate-active-background: @bg;
+      alternate-active-foreground: @accent;
+      urgent-background: @bg;
+      urgent-foreground: #d08782;
+      alternate-urgent-background: @bg;
+      alternate-urgent-foreground: #d08782;
+      selected-normal-background: @selection;
+      selected-normal-foreground: @accent;
+      selected-active-background: @selection;
+      selected-active-foreground: @accent;
+      selected-urgent-background: @selection;
+      selected-urgent-foreground: #d08782;
+      background-color: transparent;
+      text-color: @fg;
+      font: "DejaVu Sans 10";
+    }
+    window { width: 420px; background-color: @bg; border: 1px; border-color: #45484a; border-radius: 6px; padding: 12px; }
+    mainbox { spacing: 6px; }
+    inputbar { background-color: #292b2d; border-radius: 3px; spacing: 8px; padding: 8px; }
+    entry { placeholder: "Поиск"; placeholder-color: @muted; text-color: @fg; }
+    prompt { text-color: @accent; }
+    listview { lines: 9; spacing: 2px; scrollbar: false; border: 0; }
+    element { padding: 6px; border: 0; border-radius: 3px; }
+    element.normal.normal, element.alternate.normal { background-color: @bg; text-color: @fg; }
+    element.normal.active, element.alternate.active { background-color: @bg; text-color: @accent; }
+    element.normal.urgent, element.alternate.urgent { background-color: @bg; text-color: #d08782; }
+    element.selected.normal, element.selected.active { background-color: @selection; text-color: @accent; }
+    element.selected.urgent { background-color: @selection; text-color: #d08782; }
     element-text { background-color: inherit; text-color: inherit; }
-    element-icon { size: 20px; }
+    element-icon { size: 20px; background-color: inherit; }
+    num-filtered-rows, num-rows, textbox-num-sep { text-color: @muted; }
+    button { background-color: @bg; text-color: @fg; }
+    button.selected { background-color: @selection; text-color: @accent; }
   '';
   environment.etc."xdg/alacritty/alacritty.toml".source = "/etc/xdg/lite-openbox/alacritty.toml";
   environment.etc."xdg/lite-openbox/alacritty.toml".text = ''
@@ -370,7 +425,7 @@ in {
   environment.etc."xdg/gtk-3.0/settings.ini".text = ''
     [Settings]
     gtk-theme-name=Adwaita-dark
-    gtk-icon-theme-name=breeze
+    gtk-icon-theme-name=breeze-dark
     gtk-font-name=DejaVu Sans 10
   '';
 }
