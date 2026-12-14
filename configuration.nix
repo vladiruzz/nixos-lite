@@ -1,6 +1,6 @@
 { pkgs, lib, ... }:
 {
-  imports = [ ./hardware-configuration.nix ./grub.nix ./lxde.nix ];
+  imports = [ ./hardware-configuration.nix ./grub.nix ./lxqt.nix ];
   services.fstrim.enable = true;
   networking.hostName = "lite";
   networking.networkmanager.enable = true;
