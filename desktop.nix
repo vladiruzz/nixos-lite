@@ -1,5 +1,21 @@
 { pkgs, ... }:
 let
+  wallpaperSvg = pkgs.writeText "lite-mountains.svg" ''
+    <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101827"/><stop offset="1" stop-color="#35465b"/></linearGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#f5c6a5"/><stop offset="1" stop-color="#d88479"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0H1920V1080H0z"/>
+<circle cx="1400" cy="390" r="150" fill="url(#sun)"/>
+<path fill="#506379" d="M0 760 310 390 480 580 760 260 1010 600 1220 420 1520 740 1730 480 1920 690V1080H0Z"/>
+<path fill="#8796a4" d="m605 442 155-182 157 214-104-49-53 30-52-51zM237 477l73-87 83 93-78-31-32 20z"/>
+<path fill="#34465a" d="M0 825 350 590 600 760 900 510 1210 790 1520 600 1920 820V1080H0Z"/>
+<path fill="#253446" d="M0 890 270 730 620 910 920 700 1330 900 1640 710 1920 890V1080H0Z"/>
+<path fill="#172333" d="M0 970 340 875 680 1010 1050 875 1390 990 1710 850 1920 960V1080H0Z"/>
+<path fill="#111b28" d="M0 1030 480 980 900 1050 1400 980 1920 1040V1080H0Z"/>
+</svg>
+  '';
+  wallpaper = pkgs.runCommand "lite-wallpaper.png" { nativeBuildInputs = [ pkgs.librsvg ]; } ''
+    rsvg-convert "${wallpaperSvg}" -o "$out"
+  '';
   theme = pkgs.writeTextDir "share/themes/Lite/openbox-3/themerc" ''
     border.width: 1
     padding.width: 6
@@ -41,46 +57,46 @@ let
     gtk-font-name="DejaVu Sans 10"
   '';
   panel = pkgs.writeText "tint2rc" ''
-    rounded = 0
-    border_width = 0
-    background_color = #20242b 100
-    border_color = #20242b 100
-    rounded = 0
+    rounded = 8
+    border_width = 1
+    background_color = #141e2b 100
+    border_color = #61758b 100
+    rounded = 5
     border_width = 0
     background_color = #40536b 100
     border_color = #40536b 100
-    panel_items = PPTSBC
-    panel_position = bottom center horizontal
-    panel_size = 100% 36
-    panel_margin = 0 0
-    panel_padding = 6 0 6
+    panel_items = PPPTSBC
+    panel_position = top center horizontal
+    panel_size = 96% 42
+    panel_margin = 0 10
+    panel_padding = 12 4 8
     panel_background_id = 1
     panel_dock = 0
     panel_layer = top
     strut_policy = follow_size
     taskbar_mode = single_desktop
     taskbar_padding = 0 0 4
-    taskbar_background_id = 1
+    taskbar_background_id = 0
     task_text = 1
     task_icon = 1
     task_centered = 0
-    task_maximum_size = 240 36
+    task_maximum_size = 240 34
     task_padding = 8 2 4
     task_font = DejaVu Sans 11
     task_font_color = #d8dee9 100
     task_active_font_color = #eceff4 100
-    task_background_id = 1
+    task_background_id = 0
     task_active_background_id = 2
     systray_padding = 4 0 4
-    systray_background_id = 1
+    systray_background_id = 0
     systray_icon_size = 22
     time1_format = %H:%M
     time1_font = DejaVu Sans Bold 12
-    time2_format = %d.%m
+    time2_format = %a, %d.%m
     time2_font = DejaVu Sans 9
     clock_font_color = #eceff4 100
     clock_padding = 8 0
-    clock_background_id = 1
+    clock_background_id = 0
     battery = 1
     battery_hide = never
     bat1_format = %p
@@ -89,13 +105,13 @@ let
     battery_low_status = 15
     battery_font_color = #d8dee9 100
     battery_padding = 6 0
-    battery_background_id = 1
+    battery_background_id = 0
     bat1_font = DejaVu Sans Bold 12
     bat2_font = DejaVu Sans 9
     button = new
-    button_text = Меню
+    button_text = NIXOS
     button_font = DejaVu Sans Bold 11
-    button_font_color = #eceff4 100
+    button_font_color = #f5c6a5 100
     button_background_id = 2
     button_padding = 12 0 0
     button_lclick_command = ${pkgs.xdotool}/bin/xdotool key super+space
@@ -103,9 +119,16 @@ let
     button_text = Терминал
     button_font = DejaVu Sans 11
     button_font_color = #eceff4 100
-    button_background_id = 1
+    button_background_id = 0
     button_padding = 10 0 0
     button_lclick_command = ${pkgs.lxterminal}/bin/lxterminal
+    button = new
+    button_text = Файлы
+    button_font = DejaVu Sans 11
+    button_font_color = #eceff4 100
+    button_background_id = 0
+    button_padding = 10 0 0
+    button_lclick_command = ${pkgs.pcmanfm}/bin/pcmanfm
   '';
   menu = pkgs.writeText "openbox-menu.xml" ''
     <?xml version="1.0" encoding="UTF-8"?>
@@ -148,12 +171,12 @@ let
     </openbox_config>
   '';
   startup = pkgs.writeShellScript "openbox-autostart" ''
-    ${pkgs.xorg.xsetroot}/bin/xsetroot -solid '#22262d'
+    ${pkgs.feh}/bin/feh --no-fehbg --bg-fill "${wallpaper}"
     ${pkgs.tint2}/bin/tint2 -c "${panel}" &
     ${pkgs.networkmanagerapplet}/bin/nm-applet &
   '';
 in {
-  environment.systemPackages = [ pkgs.tint2 pkgs.gnome-themes-extra pkgs.adwaita-icon-theme theme ];
+  environment.systemPackages = [ pkgs.feh pkgs.tint2 pkgs.gnome-themes-extra pkgs.adwaita-icon-theme theme ];
   services.xserver.displayManager.sessionCommands = ''
     mkdir -p "$HOME/.config/openbox" "$HOME/.config/gtk-3.0" "$HOME/.themes"
     ln -sfn "${theme}/share/themes/Lite" "$HOME/.themes/Lite"
