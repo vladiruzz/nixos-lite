@@ -13,7 +13,6 @@
     enable = true;
     xkb = { layout = "us,ru"; options = "grp:alt_shift_toggle"; };
     displayManager.lightdm.enable = true;
-    windowManager.openbox.enable = true;
   };
   services.libinput.enable = true;
   services.upower.enable = true;
@@ -33,7 +32,7 @@
     isNormalUser = true;
     extraGroups = [ "wheel" "networkmanager" ];
   };
-  environment.systemPackages = with pkgs; [ git nano htop lxterminal pcmanfm openbox networkmanagerapplet ];
+  environment.systemPackages = with pkgs; [ git nano htop pcmanfm networkmanagerapplet ];
   fonts.packages = with pkgs; [ dejavu_fonts liberation_ttf ];
   documentation.nixos.enable = false;
   documentation.info.enable = false;
