@@ -30,7 +30,13 @@ let
     selection-foreground=f0f3f6
 
     [csd]
-    preferred=none
+    preferred=client
+    size=26
+    color=ff30363b
+    border-width=5
+    border-color=ff30363b
+    button-color=ffdce2e8
+    double-click-to-maximize=yes
   '';
   brightnessWidget = pkgs.writeShellScriptBin "lite-brightness" ''
     value=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m 2>/dev/null | ${pkgs.gawk}/bin/awk -F, 'NR==1 {sub(/%/,"",$4); print $4}')
