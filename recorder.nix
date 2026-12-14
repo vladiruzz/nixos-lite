@@ -3,7 +3,7 @@ let
   launcher = pkgs.writeShellScriptBin "elcard-gui" ''
     set -eu
     downloads="$(${pkgs.xdg-user-dirs}/bin/xdg-user-dir DOWNLOAD)"
-    for folder in "$downloads" "$HOME/Загрузки" "$HOME/Downloads"; do
+    for folder in "$HOME" "$downloads" "$HOME/Загрузки" "$HOME/Downloads"; do
       for name in elcard-adc-linux elcard-adc-linux-main elcard-adc-linux-master; do
         source="$folder/$name"
         if [ -f "$source/flake.nix" ] && [ -f "$source/CMakeLists.txt" ]; then
@@ -12,7 +12,7 @@ let
         fi
       done
     done
-    ${pkgs.zenity}/bin/zenity --error --text="Поместите репозиторий elcard-adc-linux в папку загрузок или запустите nix run . из его каталога."
+    ${pkgs.zenity}/bin/zenity --error --text="Поместите репозиторий elcard-adc-linux в домашний каталог или папку загрузок, либо запустите nix run . из его каталога."
     exit 1
   '';
   desktop = pkgs.makeDesktopItem {
