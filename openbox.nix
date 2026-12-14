@@ -21,7 +21,7 @@ let
   network = pkgs.writeShellScript "lite-network-status" ''
     export LC_ALL=C
     dev=$(${pkgs.networkmanager}/bin/nmcli -t -f DEVICE,TYPE,STATE device status | awk -F: '$3=="connected" && ($2=="wifi" || $2=="ethernet"){print $1; exit}')
-    if [ -z "$dev" ]; then printf 'NET offline\n'; exit 0; fi
+    if [ -z "$dev" ]; then printf '%%{F#d08782}NET offline%%{F-}\n'; exit 0; fi
     addr=$(${pkgs.networkmanager}/bin/nmcli -g IP4.ADDRESS device show "$dev" | head -n 1 | cut -d/ -f1)
     printf 'NET %s\n' "$addr"
   '';
@@ -29,7 +29,14 @@ let
     for p in /sys/class/power_supply/*; do
       [ -r "$p/type" ] && [ "$(cat "$p/type")" = Battery ] || continue
       [ -r "$p/capacity" ] || continue
-      printf 'BAT %s%%\n' "$(cat "$p/capacity")"
+      level="$(cat "$p/capacity")"
+      status="$(cat "$p/status" 2>/dev/null || true)"
+      color="#cbd0c8"
+      if [ "$status" = Charging ] || [ "$status" = Full ]; then color="#c8cb93"
+      elif [ "$level" -le 10 ]; then color="#d08782"
+      elif [ "$level" -le 25 ]; then color="#d4bc89"
+      fi
+      printf '%%{F%s}BAT %s%%%%{F-}\n' "$color" "$level"
       exit
     done
     printf 'AC\n'
@@ -40,6 +47,60 @@ let
   '';
   volume = pkgs.writeShellScript "lite-volume-status" ''
     ${pkgs.wireplumber}/bin/wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk '{if ($3=="[MUTED]") print "VOL mute"; else printf "VOL %.0f%%\n", $2*100}'
+  '';
+  usageStatus = pkgs.writeShellScript "lite-usage-status" ''
+    export LC_ALL=C
+    paint() {
+      value="$1"
+      warning="$2"
+      critical="$3"
+      shift 3
+      color="#cbd0c8"
+      if [ "$value" -ge "$critical" ]; then color="#d08782"
+      elif [ "$value" -ge "$warning" ]; then color="#d4bc89"
+      fi
+      printf '%%{F%s}%s%%{F-}\n' "$color" "$*"
+    }
+    case "$1" in
+      cpu)
+        sample() {
+          read -r label user nice system idle iowait irq softirq steal rest < /proc/stat
+          busy=$((user + nice + system + irq + softirq + steal))
+          total=$((busy + idle + iowait))
+        }
+        sample
+        old_busy=$busy
+        old_total=$total
+        ${pkgs.coreutils}/bin/sleep 1
+        sample
+        delta=$((total - old_total))
+        [ "$delta" -gt 0 ] || exit 0
+        percent=$((100 * (busy - old_busy) / delta))
+        paint "$percent" 65 85 "CPU $percent%"
+        ;;
+      memory)
+        read -r percent used total < <(${pkgs.gawk}/bin/awk '
+          $1=="MemTotal:" {t=$2}
+          $1=="MemAvailable:" {a=$2}
+          END {
+            if(t>0) {
+              u=t-a
+              if(u<0)u=0
+              if(u>=1048576) used=sprintf("%.2fG",u/1048576)
+              else used=sprintf("%.0fM",u/1024)
+              printf "%d %s %.2fG\n",100*u/t,used,t/1048576
+            }
+          }' /proc/meminfo)
+        [ -n "$percent" ] || exit 0
+        paint "$percent" 70 90 "RAM $used/$total $percent%"
+        ;;
+      disk)
+        read -r percent used total < <(${pkgs.coreutils}/bin/df -B1 --output=size,used,pcent / | ${pkgs.gawk}/bin/awk '
+          NR==2 {sub(/%/,"",$3); printf "%d %.1fG %.0fG\n",$3,$2/1073741824,$1/1073741824}')
+        [ -n "$percent" ] || exit 0
+        paint "$percent" 75 90 "SSD $used/$total $percent%"
+        ;;
+    esac
   '';
   theme = pkgs.writeTextDir "share/themes/Lite-Afterpiece/openbox-3/themerc" ''
     border.width: 1
@@ -100,7 +161,7 @@ let
         <separator/>
         <item label="Сеть"><action name="Execute"><command>networkmanager_dmenu --config /etc/xdg/lite-openbox/network.ini</command></action></item>
         <item label="Яркость"><action name="Execute"><command>lite-brightness</command></action></item>
-        <item label="Монитор системы"><action name="Execute"><command>lite-terminal -e htop</command></action></item>
+        <item label="Монитор системы"><action name="Execute"><command>lite-terminal -e btop</command></action></item>
         <separator/>
         <item label="Выход"><action name="Exit"/></item>
       </menu>
@@ -208,20 +269,22 @@ let
     label-empty = Рабочий стол
 
     [module/disk]
-    type = internal/fs
+    type = custom/script
+    exec = ${usageStatus} disk
     interval = 60
-    mount-0 = /
-    label-mounted = SSD %used%/%total% %percentage_used%%
+    click-left = lite-terminal -e btop
 
     [module/memory]
-    type = internal/memory
+    type = custom/script
+    exec = ${usageStatus} memory
     interval = 5
-    label = RAM %used%/%total% %percentage_used%%
+    click-left = lite-terminal -e btop
 
     [module/cpu]
-    type = internal/cpu
+    type = custom/script
+    exec = ${usageStatus} cpu
     interval = 5
-    label = CPU %percentage%%
+    click-left = lite-terminal -e btop
 
     [module/brightness]
     type = custom/script
