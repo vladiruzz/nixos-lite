@@ -1,6 +1,9 @@
 { pkgs, lib, ... }:
 {
-  imports = [ ./hardware-configuration.nix ./boot.nix ./btrfs.nix ];
+  imports = [ ./hardware-configuration.nix ];
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.efi.canTouchEfiVariables = true;
+  services.fstrim.enable = true;
   networking.hostName = "lite";
   networking.networkmanager.enable = true;
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
