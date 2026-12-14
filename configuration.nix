@@ -26,7 +26,7 @@
     isNormalUser = true;
     extraGroups = [ "wheel" "networkmanager" ];
   };
-  environment.systemPackages = with pkgs; [ git nano htop lxterminal pcmanfm lxpanel lxappearance openbox networkmanagerapplet ];
+  environment.systemPackages = with pkgs; [ git nano htop lxterminal pcmanfm openbox networkmanagerapplet ];
   fonts.packages = with pkgs; [ dejavu_fonts liberation_ttf ];
   documentation.nixos.enable = false;
   documentation.info.enable = false;
