@@ -3,7 +3,7 @@ let
   # Migrate existing profiles once, without replacing other desktop settings.
   iconMigration = pkgs.writeShellScript "lite-icon-migration" ''
     cfg="''${XDG_CONFIG_HOME:-$HOME/.config}"
-    marker="$cfg/lxqt/.lite-papirus-v1"
+    marker="$cfg/lxqt/.lite-breeze-v1"
     [ ! -e "$marker" ] || exit 0
     setKey() {
       file="$1"
@@ -16,7 +16,7 @@ let
         printf '[%s]\n%s=%s\n' "$section" "$key" "$value" > "$file"
         return
       fi
-      cp -p "$file" "$file.before-papirus"
+      cp -p "$file" "$file.before-breeze"
       tmp=$(mktemp) || return 1
       ${pkgs.gawk}/bin/awk -v section="$section" -v key="$key" -v value="$value" '
         /^\[/ {
@@ -40,23 +40,47 @@ let
     }
     # Only migrate existing files; fresh profiles use system defaults.
     if [ -f "$cfg/lxqt/lxqt.conf" ]; then
-      setKey "$cfg/lxqt/lxqt.conf" General icon_theme Papirus || exit 1
+      setKey "$cfg/lxqt/lxqt.conf" General icon_theme breeze || exit 1
     fi
     for f in "$cfg"/pcmanfm-qt/*/settings.conf; do
       [ -f "$f" ] || continue
-      setKey "$f" System FallbackIconThemeName Papirus || exit 1
+      setKey "$f" System FallbackIconThemeName breeze || exit 1
     done
     if [ -f "$cfg/gtk-3.0/settings.ini" ]; then
-      setKey "$cfg/gtk-3.0/settings.ini" Settings gtk-icon-theme-name Papirus || exit 1
+      setKey "$cfg/gtk-3.0/settings.ini" Settings gtk-icon-theme-name breeze || exit 1
     fi
     mkdir -p "$cfg/lxqt"
     touch "$marker"
   '';
+  keyboardSetup = pkgs.writeShellScript "lite-labwc-keyboard" ''
+    cfg="''${XDG_CONFIG_HOME:-$HOME/.config}/labwc"
+    # Install the upstream LXQt/Labwc defaults first on a fresh profile.
+    if [ ! -d "$cfg" ]; then
+      mkdir -p "$(dirname "$cfg")"
+      cp -a --no-preserve=mode "${pkgs.lxqt.lxqt-wayland-session}/share/lxqt/wayland/labwc" "$cfg" || exit 1
+    fi
+    envfile="$cfg/environment"
+    tmp=$(mktemp) || exit 1
+    if [ -f "$envfile" ]; then
+      ${pkgs.gawk}/bin/awk '!/^[[:space:]]*(XKB_DEFAULT_LAYOUT|XKB_DEFAULT_OPTIONS|XKB_DEFAULT_VARIANT)[[:space:]]*=/' "$envfile" > "$tmp" || exit 1
+    fi
+    printf '%s\n' 'XKB_DEFAULT_LAYOUT=us,ru' 'XKB_DEFAULT_VARIANT=,' 'XKB_DEFAULT_OPTIONS=grp:alt_shift_toggle' >> "$tmp"
+    if ! cmp -s "$tmp" "$envfile"; then
+      if [ -f "$envfile" ] && [ ! -e "$envfile.before-lite-keyboard" ]; then
+        cp -p "$envfile" "$envfile.before-lite-keyboard"
+      fi
+      if [ -L "$envfile" ]; then unlink "$envfile"; fi
+      install -m 644 "$tmp" "$envfile"
+    fi
+    rm -f "$tmp"
+  '';
   startWayland = pkgs.writeShellScript "start-lxqt-wayland-lite" ''
     ${iconMigration}
+    ${keyboardSetup}
     export XDG_CONFIG_DIRS="/etc/xdg:/run/current-system/sw/share''${XDG_CONFIG_DIRS:+:$XDG_CONFIG_DIRS}"
     export XDG_DATA_DIRS="/run/current-system/sw/share''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
     export XKB_DEFAULT_LAYOUT=us,ru
+    export XKB_DEFAULT_VARIANT=,
     export XKB_DEFAULT_OPTIONS=grp:alt_shift_toggle
     export LANGUAGE=ru_RU:ru
     exec ${pkgs.lxqt.lxqt-wayland-session}/bin/startlxqtwayland
@@ -76,7 +100,7 @@ let
   '';
 in {
   services.xserver.desktopManager.lxqt.enable = true;
-  services.xserver.desktopManager.lxqt.iconThemePackage = pkgs.papirus-icon-theme;
+  services.xserver.desktopManager.lxqt.iconThemePackage = pkgs.kdePackages.breeze-icons;
   services.xserver.displayManager.sessionCommands = ''
     ${iconMigration}
   '';
@@ -84,7 +108,7 @@ in {
   environment.etc."xdg/lxqt/lxqt.conf".text = ''
     [General]
     theme=Clearlooks
-    icon_theme=Papirus
+    icon_theme=breeze
     single_click_activate=false
     tool_button_style=ToolButtonTextBesideIcon
     palette_override=true
@@ -97,7 +121,7 @@ in {
   '';
   environment.etc."xdg/gtk-3.0/settings.ini".text = ''
     [Settings]
-    gtk-icon-theme-name=Papirus
+    gtk-icon-theme-name=breeze
   '';
   services.xserver.desktopManager.xterm.enable = false;
   services.displayManager.defaultSession = "lxqt-wayland";
