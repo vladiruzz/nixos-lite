@@ -8,11 +8,16 @@ let
         source="$folder/$name"
         if [ -f "$source/flake.nix" ] && [ -f "$source/CMakeLists.txt" ]; then
           cd "$source"
-          exec ${pkgs.nix}/bin/nix run . -- "$@"
+          if [ ! -f run-nixos.sh ]; then
+            ${pkgs.zenity}/bin/zenity --error --text="Обновите репозиторий регистратора командой git pull."
+            exit 1
+          fi
+          export ELCARD_NIXPKGS="${pkgs.path}"
+          exec ${pkgs.bash}/bin/bash ./run-nixos.sh "$@"
         fi
       done
     done
-    ${pkgs.zenity}/bin/zenity --error --text="Поместите репозиторий elcard-adc-linux в домашний каталог или папку загрузок, либо запустите nix run . из его каталога."
+    ${pkgs.zenity}/bin/zenity --error --text="Поместите репозиторий elcard-adc-linux в домашний каталог или папку загрузок, либо запустите bash run-nixos.sh из его каталога."
     exit 1
   '';
   desktop = pkgs.makeDesktopItem {
