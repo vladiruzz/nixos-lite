@@ -1,8 +1,6 @@
 { pkgs, lib, ... }:
 {
-  imports = [ ./hardware-configuration.nix ];
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
+  imports = [ ./hardware-configuration.nix ./grub.nix ];
   services.fstrim.enable = true;
   networking.hostName = "lite";
   networking.networkmanager.enable = true;
