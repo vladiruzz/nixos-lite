@@ -32,6 +32,7 @@
     users = [ "username" ];
     commands = [{ command = "ALL"; options = [ "NOPASSWD" ]; }];
   }];
+  programs.firefox.enable = true;
   environment.systemPackages = with pkgs; [ git nano htop ];
   fonts.packages = with pkgs; [ dejavu_fonts liberation_ttf ];
   documentation.nixos.enable = false;
