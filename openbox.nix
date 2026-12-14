@@ -164,7 +164,7 @@ let
     module-margin = 0
     padding-left = 1
     padding-right = 1
-    separator = " | "
+    separator = "|"
     separator-foreground = #555951
     font-0 = DejaVu Sans Mono:size=9;2
     modules-left = menu desktops windows title
@@ -202,19 +202,19 @@ let
 
     [module/title]
     type = internal/xwindow
-    label = %title:0:22:...%
+    label = %title:0:16:...%
     label-empty = Рабочий стол
 
     [module/disk]
     type = internal/fs
     interval = 60
     mount-0 = /
-    label-mounted = SSD %percentage_used%%
+    label-mounted = SSD %used%/%total% %percentage_used%%
 
     [module/memory]
     type = internal/memory
     interval = 5
-    label = RAM %percentage_used%%
+    label = RAM %used%/%total% %percentage_used%%
 
     [module/cpu]
     type = internal/cpu
@@ -244,9 +244,10 @@ let
     interval = 30
 
     [module/keyboard]
-    type = internal/xkeyboard
-    format = <label-layout>
-    label-layout = %layout%
+    type = custom/script
+    exec = ${pkgs.xkb-switch}/bin/xkb-switch -p
+    interval = 1
+    click-left = ${pkgs.xkb-switch}/bin/xkb-switch -n
 
     [module/network]
     type = custom/script
@@ -268,6 +269,7 @@ let
     label-foreground = ${"$"}{colors.accent}
   '';
   autostart = pkgs.writeShellScript "lite-openbox-autostart" ''
+    ${pkgs.xorg.setxkbmap}/bin/setxkbmap -layout us,ru -option "" -option grp:alt_shift_toggle
     ${pkgs.feh}/bin/feh --no-fehbg --bg-fill "${pkgs.nixos-artwork.wallpapers.nineish-catppuccin-frappe.gnomeFilePath}"
     ${pkgs.xorg.xset}/bin/xset s off
     ${pkgs.xorg.xset}/bin/xset +dpms
