@@ -92,6 +92,8 @@ let
     <?xml version="1.0" encoding="UTF-8"?>
     <openbox_menu xmlns="http://openbox.org/3.4/menu">
       <menu id="root-menu" label="Приложения">
+        <item label="Регистратор E-502"><action name="Execute"><command>elcard-gui</command></action></item>
+        <separator/>
         <item label="Приложения"><action name="Execute"><command>rofi -show drun -theme /etc/xdg/lite-openbox/rofi.rasi</command></action></item>
         <item label="Терминал"><action name="Execute"><command>lite-terminal</command></action></item>
         <item label="Файлы"><action name="Execute"><command>thunar</command></action></item>
