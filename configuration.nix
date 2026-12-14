@@ -12,7 +12,6 @@
   services.xserver = {
     enable = true;
     xkb = { layout = "us,ru"; options = "grp:alt_shift_toggle"; };
-    displayManager.lightdm.enable = true;
   };
   services.libinput.enable = true;
   services.upower.enable = true;
