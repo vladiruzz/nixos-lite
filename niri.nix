@@ -120,6 +120,12 @@ let
       Mod+Space { spawn "fuzzel" "--config" "/etc/xdg/lite-rice/fuzzel.ini"; }
       Mod+Q { close-window; }
       Mod+O { toggle-overview; }
+      Mod+WheelScrollUp cooldown-ms=150 { focus-column-left; }
+      Mod+WheelScrollDown cooldown-ms=150 { focus-column-right; }
+      Mod+WheelScrollLeft cooldown-ms=150 { focus-column-left; }
+      Mod+WheelScrollRight cooldown-ms=150 { focus-column-right; }
+      Mod+Ctrl+WheelScrollUp cooldown-ms=150 { focus-workspace-up; }
+      Mod+Ctrl+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
       Mod+F { maximize-column; }
       Mod+Shift+F { fullscreen-window; }
       Mod+V { toggle-window-floating; }
