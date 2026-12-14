@@ -16,6 +16,20 @@ let
     icon = "display-brightness";
     categories = [ "Settings" "HardwareSettings" ];
   };
+  terminalDesktop = pkgs.makeDesktopItem {
+    name = "lite-terminal";
+    desktopName = "Терминал";
+    exec = "${pkgs.lxterminal}/bin/lxterminal";
+    icon = "utilities-terminal";
+    categories = [ "System" "TerminalEmulator" ];
+  };
+  filesDesktop = pkgs.makeDesktopItem {
+    name = "lite-files";
+    desktopName = "Файлы";
+    exec = "${pkgs.pcmanfm}/bin/pcmanfm";
+    icon = "system-file-manager";
+    categories = [ "System" "FileManager" ];
+  };
   start = pkgs.writeShellScript "start-lxde" ''
     export XDG_CURRENT_DESKTOP=LXDE
     export XDG_SESSION_DESKTOP=LXDE
@@ -32,6 +46,17 @@ let
     ${pkgs.xorg.xset}/bin/xset s off
     ${pkgs.xorg.xset}/bin/xset +dpms
     ${pkgs.xorg.xset}/bin/xset dpms 0 0 300
+    # Refresh the old launcher configuration once; keep later user edits.
+    panelDir="$HOME/.config/lxpanel/LXDE/panels"
+    mkdir -p "$panelDir"
+    if [ ! -e "$panelDir/.lite-launchers-v2" ]; then
+      if [ -e "$panelDir/panel" ]; then
+        cp -p "$panelDir/panel" "$panelDir/panel.before-lite-v2"
+      fi
+      if [ -L "$panelDir/panel" ]; then unlink "$panelDir/panel"; fi
+      install -m 644 /etc/xdg/lxpanel/LXDE/panels/panel "$panelDir/panel" &&
+        touch "$panelDir/.lite-launchers-v2"
+    fi
     exec ${pkgs.lxsession}/bin/lxsession -s LXDE -e LXDE
   '';
 in {
@@ -52,7 +77,7 @@ in {
     lxsession lxpanel lxappearance lxrandr lxtask lxterminal lxmenu-data
     openbox pcmanfm networkmanagerapplet polkit_gnome
     adwaita-icon-theme hicolor-icon-theme gnome-themes-extra
-    brightnessctl brightness brightnessDesktop
+    brightnessctl brightness brightnessDesktop terminalDesktop filesDesktop
   ];
   environment.etc."xdg/menus/lxde-applications.menu".source =
     "${pkgs.lxmenu-data}/etc/xdg/menus/lxde-applications.menu";
@@ -91,7 +116,6 @@ in {
     @${pkgs.lxpanel}/bin/lxpanel --profile LXDE
     @${pkgs.pcmanfm}/bin/pcmanfm --desktop --profile LXDE
     @${pkgs.networkmanagerapplet}/bin/nm-applet
-    @${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1
   '';
   environment.etc."xdg/lxpanel/LXDE/panels/panel".text = ''
     Global {
@@ -125,13 +149,13 @@ in {
       type=launchbar
       Config {
         Button {
-          id=pcmanfm.desktop
+          id=${filesDesktop}/share/applications/lite-files.desktop
         }
         Button {
-          id=lxterminal.desktop
+          id=${terminalDesktop}/share/applications/lite-terminal.desktop
         }
         Button {
-          id=lxde-brightness.desktop
+          id=${brightnessDesktop}/share/applications/lxde-brightness.desktop
         }
       }
     }
