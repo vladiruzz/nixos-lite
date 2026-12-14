@@ -161,8 +161,10 @@ let
     border-size = 1
     border-color = #444648
     padding = 1
-    module-margin = 1
-    separator = |
+    module-margin = 0
+    padding-left = 1
+    padding-right = 1
+    separator = " | "
     separator-foreground = #555951
     font-0 = DejaVu Sans Mono:size=9;2
     modules-left = menu desktops windows title
@@ -308,6 +310,13 @@ in {
     zenity networkmanager_dmenu networkmanagerapplet pavucontrol polkit_gnome
     kdePackages.breeze-icons hicolor-icon-theme gnome-themes-extra theme
   ];
+  # Start the authentication agent exactly once from Openbox autostart.
+  environment.etc."xdg/autostart/polkit-gnome-authentication-agent-1.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=PolicyKit Authentication Agent
+    Hidden=true
+  '';
   environment.etc."xdg/lite-openbox/rc.xml".source = rc;
   environment.etc."xdg/lite-openbox/menu.xml".source = menu;
   environment.etc."xdg/lite-openbox/autostart".source = autostart;
@@ -335,6 +344,7 @@ in {
     element-text { background-color: inherit; text-color: inherit; }
     element-icon { size: 20px; }
   '';
+  environment.etc."xdg/alacritty/alacritty.toml".source = "/etc/xdg/lite-openbox/alacritty.toml";
   environment.etc."xdg/lite-openbox/alacritty.toml".text = ''
     [window]
     padding = { x = 8, y = 8 }
