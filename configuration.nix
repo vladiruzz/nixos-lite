@@ -1,6 +1,6 @@
 { pkgs, lib, ... }:
 {
-  imports = [ ./hardware-configuration.nix ./grub.nix ./openbox.nix ];
+  imports = [ ./hardware-configuration.nix ./grub.nix ./openbox.nix ./recorder.nix ];
   services.fstrim.enable = true;
   networking.hostName = "lite";
   networking.networkmanager.enable = true;
