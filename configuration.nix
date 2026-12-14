@@ -1,6 +1,6 @@
 { pkgs, lib, ... }:
 {
-  imports = [ ./hardware-configuration.nix ./grub.nix ./lxqt.nix ];
+  imports = [ ./hardware-configuration.nix ./grub.nix ./niri.nix ];
   services.fstrim.enable = true;
   networking.hostName = "lite";
   networking.networkmanager.enable = true;
@@ -9,10 +9,6 @@
   nix.settings.trusted-public-keys = [ "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=" ];
   time.timeZone = "Asia/Bishkek";
   i18n.defaultLocale = "ru_RU.UTF-8";
-  services.xserver = {
-    enable = true;
-    xkb = { layout = "us,ru"; options = "grp:alt_shift_toggle"; };
-  };
   services.libinput.enable = true;
   services.upower.enable = true;
   services.udisks2.enable = true;
