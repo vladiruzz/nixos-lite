@@ -85,6 +85,7 @@ let
     rm -f "$tmp"
   '';
   startWayland = pkgs.writeShellScript "start-lxqt-wayland-lite" ''
+    export PATH="/run/current-system/sw/bin:$PATH"
     ${iconMigration}
     ${keyboardSetup}
     export XDG_CONFIG_DIRS="/etc/xdg:/run/current-system/sw/share''${XDG_CONFIG_DIRS:+:$XDG_CONFIG_DIRS}"
@@ -160,7 +161,20 @@ in {
   services.xserver.desktopManager.xterm.enable = false;
   services.displayManager.defaultSession = "lxqt-wayland";
   services.displayManager.sessionPackages = [ waylandSession ];
-  services.displayManager.sddm.enable = true;
+  services.greetd = {
+    enable = true;
+    useTextGreeter = true;
+    settings = {
+      initial_session = {
+        command = "${startWayland}";
+        user = "username";
+      };
+      default_session = {
+        command = "${pkgs.greetd}/bin/agreety --cmd ${startWayland}";
+        user = "greeter";
+      };
+    };
+  };
   programs.labwc.enable = true;
   hardware.graphics.enable = true;
 
