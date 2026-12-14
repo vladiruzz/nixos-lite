@@ -1,6 +1,6 @@
 { pkgs, lib, ... }:
 {
-  imports = [ ./hardware-configuration.nix ./grub.nix ./icewm.nix ./labwc.nix ];
+  imports = [ ./hardware-configuration.nix ./grub.nix ./lxde.nix ];
   services.fstrim.enable = true;
   networking.hostName = "lite";
   networking.networkmanager.enable = true;
@@ -30,9 +30,9 @@
   };
   users.users.username = {
     isNormalUser = true;
-    extraGroups = [ "wheel" "networkmanager" ];
+    extraGroups = [ "wheel" "networkmanager" "video" ];
   };
-  environment.systemPackages = with pkgs; [ git nano htop pcmanfm networkmanagerapplet ];
+  environment.systemPackages = with pkgs; [ git nano htop ];
   fonts.packages = with pkgs; [ dejavu_fonts liberation_ttf ];
   documentation.nixos.enable = false;
   documentation.info.enable = false;
