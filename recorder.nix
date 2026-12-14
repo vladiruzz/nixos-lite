@@ -8,18 +8,19 @@ let
     log="$logdir/launch.log"
     downloads="$(${pkgs.xdg-user-dirs}/bin/xdg-user-dir DOWNLOAD || true)"
     for folder in "$HOME" "$downloads" "$HOME/Загрузки" "$HOME/Downloads"; do
+      [ -n "$folder" ] || continue
       for name in elcard-adc-linux elcard-adc-linux-main elcard-adc-linux-master; do
         source="$folder/$name"
         if [ -f "$source/flake.nix" ] && [ -f "$source/CMakeLists.txt" ]; then
           cd "$source"
-          if [ ! -f run-nixos.sh ]; then
-            ${pkgs.zenity}/bin/zenity --error --text="Обновите репозиторий регистратора командой git pull."
-            exit 1
-          fi
-          export ELCARD_NIXPKGS="${pkgs.path}"
-          printf 'Source: %s\nNixpkgs: %s\n' "$source" "$ELCARD_NIXPKGS" > "$log"
-          ${pkgs.libnotify}/bin/notify-send "Регистратор E-502" "Подготовка программы. При необходимости Nix выполнит сборку." || true
-          if ${pkgs.bash}/bin/bash ./run-nixos.sh "$@" 2>&1 | tee -a "$log"; then
+          systemPkgs="${pkgs.path}"
+          printf 'Source: %s\nSystem nixpkgs: %s\n' "$source" "$systemPkgs" > "$log"
+          ${pkgs.libnotify}/bin/notify-send "Регистратор E-502" "Подготовка сборки с системными библиотеками." || true
+          # Always override the project's pinned nixpkgs. Never run its default app.
+          if ${pkgs.nix}/bin/nix build . --no-write-lock-file \
+              --override-input nixpkgs "path:$systemPkgs" \
+              --out-link result-native --max-jobs 1 --cores 2 2>&1 | tee -a "$log" &&
+             ./result-native/bin/elcard-gui "$@" 2>&1 | tee -a "$log"; then
             exit 0
           else
             ${pkgs.zenity}/bin/zenity --error --title="Регистратор E-502" --text="Не удалось запустить программу. Журнал: $log" || true
