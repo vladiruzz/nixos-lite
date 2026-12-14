@@ -110,21 +110,6 @@ let
     EOF
   '';
 in {
-  # AppIndicator exposes a menu, not an Activate action. Keep other tray
-  # applications' mouse behaviour unchanged.
-  nixpkgs.overlays = [
-    (final: prev: {
-      lxqt = prev.lxqt.overrideScope (lxqtFinal: lxqtPrev: {
-        lxqt-panel = lxqtPrev.lxqt-panel.overrideAttrs (old: {
-          postPatch = (old.postPatch or "") + ''
-            substituteInPlace plugin-statusnotifier/statusnotifierbutton.cpp \
-              --replace-fail 'if (event->button() == Qt::LeftButton)' 'if (event->button() == Qt::LeftButton && interface->id() != QStringLiteral("nm-applet"))' \
-              --replace-fail 'else if (Qt::RightButton == event->button())' 'else if (Qt::RightButton == event->button() || (event->button() == Qt::LeftButton && interface->id() == QStringLiteral("nm-applet")))'
-          '';
-        });
-      });
-    })
-  ];
   environment.etc."xdg/pcmanfm-qt/lxqt/settings.conf".text = ''
     [Desktop]
     Wallpaper=${wallpaper}
