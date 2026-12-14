@@ -51,6 +51,13 @@ let
     element-icon { size: 24px; background-color: transparent; }
     element-text { background-color: transparent; text-color: inherit; }
   '';
+  brightnessStatus = pkgs.writeShellScript "brightness-status" ''
+    if value=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m 2>/dev/null); then
+      printf 'Яркость %s\n' "$(printf '%s' "$value" | cut -d, -f4)"
+    else
+      printf 'Яркость —\n'
+    fi
+  '';
   panel = pkgs.writeText "tint2rc" ''
 ## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
 ##
@@ -125,8 +132,8 @@ border_color_pressed = #000000 0
 
 #-------------------------------------
 # Panel
-panel_items = PLTSBC
-panel_size = 100% 38
+panel_items = PPPTSEBC
+panel_size = 100% 40
 panel_margin = 0 0
 panel_padding = 6 6 6
 panel_background_id = 1
@@ -154,7 +161,7 @@ scale_relative_to_screen_height = 0
 #-------------------------------------
 # Taskbar
 taskbar_mode = single_desktop
-taskbar_hide_if_empty = 1
+taskbar_hide_if_empty = 0
 taskbar_padding = 0 0 6
 taskbar_background_id = 0
 taskbar_active_background_id = 0
@@ -181,7 +188,7 @@ task_centered = 0
 urgent_nb_of_blink = 6
 task_maximum_size = 180 30
 task_padding = 10 5 5
-task_font = DejaVu Sans 9
+task_font = DejaVu Sans 10
 task_tooltip = 1
 task_thumbnail = 0
 task_thumbnail_size = 256
@@ -206,7 +213,7 @@ mouse_scroll_down = iconify
 systray_padding = 10 0 8
 systray_background_id = 2
 systray_sort = right2left
-systray_icon_size = 16
+systray_icon_size = 22
 systray_icon_asb = 100 0 0
 systray_monitor = primary
 systray_name_filter = 
@@ -225,12 +232,12 @@ launcher_tooltip = 1
 #-------------------------------------
 # Clock
 time1_format = %H:%M
-time2_format = %d.%m
+time2_format = %d.%m.%Y
 time1_font = DejaVu Sans Bold 12
 time1_timezone = 
 time2_timezone = 
 clock_font_color = #ffffff 100
-clock_padding = 0 0
+clock_padding = 10 0
 clock_background_id = 0
 clock_tooltip = %A, %d %B %Y
 clock_tooltip_timezone = 
@@ -246,10 +253,11 @@ battery_tooltip = 1
 battery_low_status = 20
 battery_low_cmd = 
 battery_full_cmd = 
-bat1_font = DejaVu Sans 10
+bat1_font = DejaVu Sans Bold 11
 battery_font_color = #ffffff 100
 bat1_format = %p
-bat2_format = 
+bat2_format = %t
+bat2_font = DejaVu Sans 8
 battery_padding = 10 0
 battery_background_id = 2
 battery_hide = never
@@ -264,15 +272,38 @@ ac_disconnected_cmd =
 #-------------------------------------
 # NixOS adaptation
 button = new
-button_text = Apps
+button_text = Меню
 button_font = DejaVu Sans Bold 11
 button_font_color = #ffffff 100
 button_padding = 12 0
 button_background_id = 2
 button_lclick_command = ${pkgs.rofi}/bin/rofi -show drun -theme "${rofiTheme}"
-launcher_item_app = ${pkgs.lxterminal}/share/applications/lxterminal.desktop
-launcher_item_app = ${pkgs.pcmanfm}/share/applications/pcmanfm.desktop
 
+button = new
+button_text = Терминал
+button_font = DejaVu Sans 10
+button_font_color = #ffffff 100
+button_background_id = 2
+button_padding = 10 0
+button_lclick_command = ${pkgs.lxterminal}/bin/lxterminal
+button = new
+button_text = Файлы
+button_font = DejaVu Sans 10
+button_font_color = #ffffff 100
+button_background_id = 2
+button_padding = 10 0
+button_lclick_command = ${pkgs.pcmanfm}/bin/pcmanfm
+
+execp = new
+execp_command = ${brightnessStatus}
+execp_interval = 5
+execp_font = DejaVu Sans 10
+execp_font_color = #ffffff 100
+execp_padding = 10 0
+execp_background_id = 2
+execp_tooltip = Колесо мыши: регулировка яркости
+execp_uwheel_command = ${pkgs.brightnessctl}/bin/brightnessctl -c backlight set +5%
+execp_dwheel_command = ${pkgs.brightnessctl}/bin/brightnessctl -c backlight -n 1 set 5%-
   '';
   menu = pkgs.writeText "openbox-menu.xml" ''
     <?xml version="1.0" encoding="UTF-8"?>
@@ -295,7 +326,9 @@ launcher_item_app = ${pkgs.pcmanfm}/share/applications/pcmanfm.desktop
         <keybind key="W-e"><action name="Execute"><command>${pkgs.pcmanfm}/bin/pcmanfm</command></action></keybind>
         <keybind key="A-F4"><action name="Close"/></keybind>
         <keybind key="A-Tab"><action name="NextWindow"/></keybind>
-        <keybind key="W-space"><action name="ShowMenu"><menu>root-menu</menu></action></keybind>
+        <keybind key="W-space"><action name="Execute"><command>${pkgs.rofi}/bin/rofi -show drun -theme ${rofiTheme}</command></action></keybind>
+        <keybind key="XF86MonBrightnessUp"><action name="Execute"><command>${pkgs.brightnessctl}/bin/brightnessctl -c backlight set +5%</command></action></keybind>
+        <keybind key="XF86MonBrightnessDown"><action name="Execute"><command>${pkgs.brightnessctl}/bin/brightnessctl -c backlight -n 1 set 5%-</command></action></keybind>
       </keyboard>
       <mouse>
         <context name="Root"><mousebind button="Right" action="Press"><action name="ShowMenu"><menu>root-menu</menu></action></mousebind></context>
@@ -315,12 +348,15 @@ launcher_item_app = ${pkgs.pcmanfm}/share/applications/pcmanfm.desktop
     </openbox_config>
   '';
   startup = pkgs.writeShellScript "openbox-autostart" ''
+    ${pkgs.xorg.xset}/bin/xset s off
+    ${pkgs.xorg.xset}/bin/xset +dpms
+    ${pkgs.xorg.xset}/bin/xset dpms 0 0 300
     ${pkgs.xorg.xsetroot}/bin/xsetroot -solid '#4a4a4a'
     ${pkgs.tint2}/bin/tint2 -c "${panel}" &
     ${pkgs.networkmanagerapplet}/bin/nm-applet &
   '';
 in {
-  environment.systemPackages = [ pkgs.rofi pkgs.tint2 pkgs.gnome-themes-extra pkgs.adwaita-icon-theme theme ];
+  environment.systemPackages = [ pkgs.brightnessctl pkgs.rofi pkgs.tint2 pkgs.gnome-themes-extra pkgs.adwaita-icon-theme theme ];
   services.xserver.displayManager.sessionCommands = ''
     mkdir -p "$HOME/.config/openbox" "$HOME/.config/gtk-3.0" "$HOME/.themes"
     ln -sfn "${theme}/share/themes/Lite" "$HOME/.themes/Lite"
