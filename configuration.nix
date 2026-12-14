@@ -33,7 +33,7 @@
     commands = [{ command = "ALL"; options = [ "NOPASSWD" ]; }];
   }];
   programs.firefox.enable = true;
-  environment.systemPackages = with pkgs; [ git nano htop ];
+  environment.systemPackages = with pkgs; [ git gh nano htop ];
   fonts.packages = with pkgs; [ dejavu_fonts liberation_ttf ];
   documentation.nixos.enable = false;
   documentation.info.enable = false;
