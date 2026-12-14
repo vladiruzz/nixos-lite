@@ -1,6 +1,59 @@
 { pkgs, ... }:
 let
+  # Migrate existing profiles once, without replacing other desktop settings.
+  iconMigration = pkgs.writeShellScript "lite-icon-migration" ''
+    cfg="''${XDG_CONFIG_HOME:-$HOME/.config}"
+    marker="$cfg/lxqt/.lite-papirus-v1"
+    [ ! -e "$marker" ] || exit 0
+    setKey() {
+      file="$1"
+      section="$2"
+      key="$3"
+      value="$4"
+      [ ! -e "$file" ] || [ -w "$file" ] || return 1
+      mkdir -p "$(dirname "$file")"
+      if [ ! -e "$file" ]; then
+        printf '[%s]\n%s=%s\n' "$section" "$key" "$value" > "$file"
+        return
+      fi
+      cp -p "$file" "$file.before-papirus"
+      tmp=$(mktemp) || return 1
+      ${pkgs.gawk}/bin/awk -v section="$section" -v key="$key" -v value="$value" '
+        /^\[/ {
+          if (active && !written) { print key "=" value; written=1 }
+          active=($0 == "[" section "]")
+          if (active) found=1
+        }
+        active && $0 ~ ("^" key "[[:space:]]*=") {
+          if (!written) { print key "=" value; written=1 }
+          next
+        }
+        { print }
+        END {
+          if (!found) print "[" section "]"
+          if (!written) print key "=" value
+        }
+      ' "$file" > "$tmp" && cat "$tmp" > "$file"
+      rc=$?
+      rm -f "$tmp"
+      return "$rc"
+    }
+    # Only migrate existing files; fresh profiles use system defaults.
+    if [ -f "$cfg/lxqt/lxqt.conf" ]; then
+      setKey "$cfg/lxqt/lxqt.conf" General icon_theme Papirus || exit 1
+    fi
+    for f in "$cfg"/pcmanfm-qt/*/settings.conf; do
+      [ -f "$f" ] || continue
+      setKey "$f" System FallbackIconThemeName Papirus || exit 1
+    done
+    if [ -f "$cfg/gtk-3.0/settings.ini" ]; then
+      setKey "$cfg/gtk-3.0/settings.ini" Settings gtk-icon-theme-name Papirus || exit 1
+    fi
+    mkdir -p "$cfg/lxqt"
+    touch "$marker"
+  '';
   startWayland = pkgs.writeShellScript "start-lxqt-wayland-lite" ''
+    ${iconMigration}
     export XDG_CONFIG_DIRS="/etc/xdg:/run/current-system/sw/share''${XDG_CONFIG_DIRS:+:$XDG_CONFIG_DIRS}"
     export XDG_DATA_DIRS="/run/current-system/sw/share''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
     export XKB_DEFAULT_LAYOUT=us,ru
@@ -23,6 +76,29 @@ let
   '';
 in {
   services.xserver.desktopManager.lxqt.enable = true;
+  services.xserver.desktopManager.lxqt.iconThemePackage = pkgs.papirus-icon-theme;
+  services.xserver.displayManager.sessionCommands = ''
+    ${iconMigration}
+  '';
+
+  environment.etc."xdg/lxqt/lxqt.conf".text = ''
+    [General]
+    theme=Clearlooks
+    icon_theme=Papirus
+    single_click_activate=false
+    tool_button_style=ToolButtonTextBesideIcon
+    palette_override=true
+
+    [Qt]
+    font="Sans,11,-1,5,50,0,0,0,0,0"
+    doubleClickInterval=400
+    style=Fusion
+    wheelScrollLines=3
+  '';
+  environment.etc."xdg/gtk-3.0/settings.ini".text = ''
+    [Settings]
+    gtk-icon-theme-name=Papirus
+  '';
   services.xserver.desktopManager.xterm.enable = false;
   services.displayManager.defaultSession = "lxqt-wayland";
   services.displayManager.sessionPackages = [ waylandSession ];
