@@ -13,9 +13,9 @@ let
     c["custom/launcher"] = {"format": "󱄅", "on-click": "fuzzel --config /etc/xdg/lite-rice/fuzzel.ini", "tooltip": False}
     c["clock"]["format"] = "{:%d.%m | %H:%M:%S}"
     c["clock"]["interval"] = 1
-    c["network"]["on-click"] = "nm-connection-editor"
+    c["network"]["on-click"] = "foot --config /etc/xdg/lite-rice/foot.ini nmtui"
     c["network"]["tooltip-format-disconnected"] = "Нет подключения"
-    c["network"].pop("on-click-right", None)
+    c["network"]["on-click-right"] = "nm-connection-editor"
     c["battery"].pop("bat", None)
     c["battery"].pop("adapter", None)
     c["battery"]["format"] = "{icon} {capacity}%"
@@ -25,6 +25,7 @@ let
     c["niri/language"] = {"format": "{}", "format-en": "EN", "format-ru": "RU"}
     json.dump(c, open(sys.argv[2], "w"), ensure_ascii=False)
     PY
+    chmod u+w "$out/style.css"
     cat >> "$out/style.css" <<'CSS'
     #custom-launcher, #backlight, #language { padding: 0 8px; color: @on_surface; }
     CSS
@@ -63,7 +64,7 @@ let
     spawn-at-startup "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"
     spawn-at-startup "${pkgs.swayidle}/bin/swayidle" "-w" "timeout" "300" "niri msg action power-off-monitors"
     binds {
-      Mod+Return { spawn "foot"; }
+      Mod+Return { spawn "foot" "--config" "/etc/xdg/lite-rice/foot.ini"; }
       Mod+E { spawn "thunar"; }
       Mod+Space { spawn "fuzzel" "--config" "/etc/xdg/lite-rice/fuzzel.ini"; }
       Mod+Q { close-window; }
@@ -110,11 +111,17 @@ in {
   };
   environment.systemPackages = with pkgs; [
     waybar foot fuzzel mako swaybg swayidle brightnessctl
-    xfce.thunar networkmanagerapplet polkit_gnome kdePackages.breeze-icons
+    thunar networkmanagerapplet polkit_gnome kdePackages.breeze-icons
     hicolor-icon-theme gnome-themes-extra
   ];
   fonts.packages = with pkgs; [ nerd-fonts.jetbrains-mono noto-fonts ];
   environment.etc."xdg/lite-rice/fuzzel.ini".source = "${rice}/config/fuzzel/fuzzel.ini";
+  environment.etc."xdg/lite-rice/foot.ini".text = ''
+    [main]
+    font=JetBrainsMono Nerd Font:size=11
+    pad=12x12
+    include=${rice}/config/foot/rice-theme.ini
+  '';
   environment.etc."xdg/lite-rice/mako".source = "${rice}/config/mako/config";
   environment.etc."xdg/gtk-3.0/settings.ini".text = ''
     [Settings]
