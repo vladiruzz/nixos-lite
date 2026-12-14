@@ -1,0 +1,5 @@
+# UEFI example. For legacy BIOS use GRUB and select the actual boot disk.
+{
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.efi.canTouchEfiVariables = true;
+}
