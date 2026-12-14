@@ -1,9 +1,10 @@
 { pkgs, ... }:
 let
+  wallpaper = "${pkgs.lxqt.lxqt-wayland-session}/share/lxqt/wallpapers/origami-dark-labwc.png";
   # Migrate existing profiles once, without replacing other desktop settings.
   iconMigration = pkgs.writeShellScript "lite-icon-migration" ''
     cfg="''${XDG_CONFIG_HOME:-$HOME/.config}"
-    marker="$cfg/lxqt/.lite-breeze-v1"
+    marker="$cfg/lxqt/.lite-breeze-wallpaper-v2"
     [ ! -e "$marker" ] || exit 0
     setKey() {
       file="$1"
@@ -16,7 +17,7 @@ let
         printf '[%s]\n%s=%s\n' "$section" "$key" "$value" > "$file"
         return
       fi
-      cp -p "$file" "$file.before-breeze"
+      [ -e "$file.before-wallpaper-v2" ] || cp -p "$file" "$file.before-wallpaper-v2"
       tmp=$(mktemp) || return 1
       ${pkgs.gawk}/bin/awk -v section="$section" -v key="$key" -v value="$value" '
         /^\[/ {
@@ -46,6 +47,15 @@ let
       [ -f "$f" ] || continue
       setKey "$f" System FallbackIconThemeName breeze || exit 1
     done
+    # Repair only a missing/unreadable wallpaper or a disabled background.
+    f="$cfg/pcmanfm-qt/lxqt/settings.conf"
+    oldWallpaper=$(${pkgs.gawk}/bin/awk '/^\[Desktop\]/{d=1;next} /^\[/{d=0} d && /^Wallpaper=/{sub(/^Wallpaper=/,"");print;exit}' "$f" 2>/dev/null)
+    oldMode=$(${pkgs.gawk}/bin/awk '/^\[Desktop\]/{d=1;next} /^\[/{d=0} d && /^WallpaperMode=/{sub(/^WallpaperMode=/,"");print;exit}' "$f" 2>/dev/null)
+    if [ ! -r "$oldWallpaper" ] || [ -z "$oldMode" ] || [ "$oldMode" = none ]; then
+      setKey "$f" Desktop Wallpaper "/run/current-system/sw/share/lxqt/wallpapers/origami-dark-labwc.png" || exit 1
+      setKey "$f" Desktop WallpaperMode zoom || exit 1
+      setKey "$f" Desktop PerScreenWallpaper false || exit 1
+    fi
     if [ -f "$cfg/gtk-3.0/settings.ini" ]; then
       setKey "$cfg/gtk-3.0/settings.ini" Settings gtk-icon-theme-name breeze || exit 1
     fi
@@ -99,6 +109,30 @@ let
     EOF
   '';
 in {
+  # AppIndicator exposes a menu, not an Activate action. Keep other tray
+  # applications' mouse behaviour unchanged.
+  nixpkgs.overlays = [
+    (final: prev: {
+      lxqt = prev.lxqt.overrideScope (lxqtFinal: lxqtPrev: {
+        lxqt-panel = lxqtPrev.lxqt-panel.overrideAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            substituteInPlace plugin-statusnotifier/statusnotifierbutton.cpp \
+              --replace-fail 'if (event->button() == Qt::LeftButton)' 'if (event->button() == Qt::LeftButton && interface->id() != QStringLiteral("nm-applet"))' \
+              --replace-fail 'else if (Qt::RightButton == event->button())' 'else if (Qt::RightButton == event->button() || (event->button() == Qt::LeftButton && interface->id() == QStringLiteral("nm-applet")))'
+          '';
+        });
+      });
+    })
+  ];
+  environment.etc."xdg/pcmanfm-qt/lxqt/settings.conf".text = ''
+    [Desktop]
+    Wallpaper=${wallpaper}
+    WallpaperMode=zoom
+    PerScreenWallpaper=false
+    [System]
+    FallbackIconThemeName=breeze
+    Terminal=qterminal
+  '';
   services.xserver.desktopManager.lxqt.enable = true;
   services.xserver.desktopManager.lxqt.iconThemePackage = pkgs.kdePackages.breeze-icons;
   services.xserver.displayManager.sessionCommands = ''
@@ -154,7 +188,7 @@ in {
     [Desktop Entry]
     Type=Application
     Name=NetworkManager
-    Exec=${pkgs.networkmanagerapplet}/bin/nm-applet
+    Exec=${pkgs.networkmanagerapplet}/bin/nm-applet --indicator
     OnlyShowIn=LXQt;
     Terminal=false
     NoDisplay=true
