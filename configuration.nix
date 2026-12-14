@@ -22,7 +22,6 @@
   services.udisks2.enable = true;
   security.rtkit.enable = true;
   services.pipewire = { enable = true; alsa.enable = true; pulse.enable = true; };
-  services.fstrim.enable = true;
   zramSwap.enable = false;
   powerManagement.enable = true;
   users.users.username = {
