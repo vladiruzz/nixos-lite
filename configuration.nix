@@ -1,6 +1,6 @@
 { pkgs, lib, ... }:
 {
-  imports = [ ./hardware-configuration.nix ./grub.nix ./desktop.nix ./labwc.nix ];
+  imports = [ ./hardware-configuration.nix ./grub.nix ./icewm.nix ./labwc.nix ];
   services.fstrim.enable = true;
   networking.hostName = "lite";
   networking.networkmanager.enable = true;
