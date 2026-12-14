@@ -22,6 +22,13 @@
   services.pipewire = { enable = true; alsa.enable = true; pulse.enable = true; };
   zramSwap.enable = false;
   powerManagement.enable = true;
+  services.timesyncd.enable = true;
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchExternalPower = "ignore";
+    HandleLidSwitchDocked = "ignore";
+    IdleAction = "ignore";
+  };
   users.users.username = {
     isNormalUser = true;
     extraGroups = [ "wheel" "networkmanager" ];
