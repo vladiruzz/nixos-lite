@@ -1,5 +1,51 @@
 { pkgs, rice, ... }:
 let
+  footConfig = pkgs.writeText "lite-foot.ini" ''
+    [main]
+    font=JetBrainsMono Nerd Font:size=11
+    pad=12x12
+    initial-color-theme=dark
+
+    [colors-dark]
+    alpha=1.0
+    background=1b2025
+    foreground=dce2e8
+    regular0=1b2025
+    regular1=d98282
+    regular2=a6c99b
+    regular3=d4bc89
+    regular4=95bce0
+    regular5=bba8d6
+    regular6=8cc4c5
+    regular7=dce2e8
+    bright0=69747f
+    bright1=f2a2a2
+    bright2=c1d9ad
+    bright3=ebd3a1
+    bright4=b4d5f3
+    bright5=d5c2eb
+    bright6=a8e0de
+    bright7=f0f3f6
+    selection-background=3e5265
+    selection-foreground=f0f3f6
+
+    [csd]
+    preferred=none
+  '';
+  brightnessWidget = pkgs.writeShellScriptBin "lite-brightness" ''
+    value=$(${pkgs.brightnessctl}/bin/brightnessctl -c backlight -m 2>/dev/null | ${pkgs.gawk}/bin/awk -F, 'NR==1 {sub(/%/,"",$4); print $4}')
+    case "$value" in
+      ""|*[!0-9]*) exec ${pkgs.zenity}/bin/zenity --error --text="Регулировка яркости недоступна";;
+    esac
+    if [ "$value" -lt 5 ]; then value=5; fi
+    ${pkgs.zenity}/bin/zenity --scale --title="Яркость экрана" --text="Яркость (%)" \
+      --min-value=5 --max-value=100 --value="$value" --step=1 --print-partial --width=360 --ok-label="Готово" |
+      while IFS= read -r level; do
+        case "$level" in ""|*[!0-9]*) continue;; esac
+        [ "$level" -ge 5 ] && [ "$level" -le 100 ] &&
+          ${pkgs.brightnessctl}/bin/brightnessctl -q -c backlight set "$level%"
+      done
+  '';
   # Upstream Dynamic Island theme; retain its actual CSS and palette.
   bar = pkgs.runCommand "lite-dynamic-island" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     mkdir -p "$out"
@@ -13,15 +59,15 @@ let
     c["custom/launcher"] = {"format": "󱄅", "on-click": "fuzzel --config /etc/xdg/lite-rice/fuzzel.ini", "tooltip": False}
     c["clock"]["format"] = "{:%d.%m | %H:%M:%S}"
     c["clock"]["interval"] = 1
-    c["network"]["on-click"] = "foot --config /etc/xdg/lite-rice/foot.ini nmtui"
-    c["network"]["tooltip-format-disconnected"] = "Нет подключения"
+    c["network"]["on-click"] = "networkmanager_dmenu --config /etc/xdg/lite-rice/network.ini"
+    c["network"]["tooltip-format-disconnected"] = "Нет подключения — нажмите для выбора сети"
     c["network"]["on-click-right"] = "nm-connection-editor"
     c["battery"].pop("bat", None)
     c["battery"].pop("adapter", None)
     c["battery"]["format"] = "{icon} {capacity}%"
     c["battery"]["format-charging"] = "󰂄 {capacity}%"
     c["battery"]["format-plugged"] = "󰂄 {capacity}%"
-    c["backlight"] = {"format": "󰃠 {percent}%", "on-scroll-up": "brightnessctl -c backlight set +5%", "on-scroll-down": "brightnessctl -c backlight -n 1 set 5%-"}
+    c["backlight"] = {"format": "󰃠 {percent}%", "tooltip-format": "Яркость {percent}% — нажмите для ползунка, прокрутка для регулировки", "on-click": "lite-brightness", "on-scroll-up": "brightnessctl -c backlight set +5%", "on-scroll-down": "brightnessctl -c backlight -n 1 set 5%-"}
     c["niri/language"] = {"format": "{}", "format-en": "EN", "format-ru": "RU"}
     json.dump(c, open(sys.argv[2], "w"), ensure_ascii=False)
     PY
@@ -56,6 +102,11 @@ let
     window-rule {
       geometry-corner-radius 13
       clip-to-geometry true
+    }
+    window-rule {
+      match app-id=r#"(?i)zenity|nm-connection-editor"#
+      match title="^Яркость экрана$"
+      open-floating true
     }
     hotkey-overlay { skip-at-startup; }
     spawn-at-startup "${pkgs.waybar}/bin/waybar" "-c" "${bar}/config.json" "-s" "${bar}/style.css"
@@ -110,17 +161,35 @@ in {
     };
   };
   environment.systemPackages = with pkgs; [
-    waybar foot fuzzel mako swaybg swayidle brightnessctl
+    waybar foot fuzzel mako swaybg swayidle brightnessctl brightnessWidget
+    networkmanager_dmenu zenity libnotify
     thunar networkmanagerapplet polkit_gnome kdePackages.breeze-icons
     hicolor-icon-theme gnome-themes-extra
   ];
   fonts.packages = with pkgs; [ nerd-fonts.jetbrains-mono noto-fonts ];
   environment.etc."xdg/lite-rice/fuzzel.ini".source = "${rice}/config/fuzzel/fuzzel.ini";
-  environment.etc."xdg/lite-rice/foot.ini".text = ''
-    [main]
-    font=JetBrainsMono Nerd Font:size=11
-    pad=12x12
-    include=${rice}/config/foot/rice-theme.ini
+  environment.etc."xdg/lite-rice/foot.ini".source = footConfig;
+  environment.etc."xdg/foot/foot.ini".source = footConfig;
+  environment.etc."xdg/lite-rice/network.ini".text = ''
+    [dmenu]
+    dmenu_command = fuzzel --config /etc/xdg/lite-rice/fuzzel.ini
+    prompt = Сеть
+    compact = True
+    highlight = False
+    wifi_chars = ▂▄▆█
+    list_saved = True
+
+    [dmenu_passphrase]
+    obscure = True
+
+    [editor]
+    terminal = foot --config /etc/xdg/lite-rice/foot.ini
+    gui_if_available = True
+    gui = nm-connection-editor
+
+    [nmdm]
+    show_notifications = True
+    rescan_delay = 3
   '';
   environment.etc."xdg/lite-rice/mako".source = "${rice}/config/mako/config";
   environment.etc."xdg/gtk-3.0/settings.ini".text = ''
