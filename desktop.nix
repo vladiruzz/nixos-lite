@@ -1,31 +1,15 @@
 { pkgs, ... }:
 let
-  wallpaperSvg = pkgs.writeText "lite-mountains.svg" ''
-    <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
-<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101827"/><stop offset="1" stop-color="#35465b"/></linearGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#f5c6a5"/><stop offset="1" stop-color="#d88479"/></linearGradient></defs>
-<path fill="url(#sky)" d="M0 0H1920V1080H0z"/>
-<circle cx="1400" cy="390" r="150" fill="url(#sun)"/>
-<path fill="#506379" d="M0 760 310 390 480 580 760 260 1010 600 1220 420 1520 740 1730 480 1920 690V1080H0Z"/>
-<path fill="#8796a4" d="m605 442 155-182 157 214-104-49-53 30-52-51zM237 477l73-87 83 93-78-31-32 20z"/>
-<path fill="#34465a" d="M0 825 350 590 600 760 900 510 1210 790 1520 600 1920 820V1080H0Z"/>
-<path fill="#253446" d="M0 890 270 730 620 910 920 700 1330 900 1640 710 1920 890V1080H0Z"/>
-<path fill="#172333" d="M0 970 340 875 680 1010 1050 875 1390 990 1710 850 1920 960V1080H0Z"/>
-<path fill="#111b28" d="M0 1030 480 980 900 1050 1400 980 1920 1040V1080H0Z"/>
-</svg>
-  '';
-  wallpaper = pkgs.runCommand "lite-wallpaper.png" { nativeBuildInputs = [ pkgs.librsvg ]; } ''
-    rsvg-convert "${wallpaperSvg}" -o "$out"
-  '';
   theme = pkgs.writeTextDir "share/themes/Lite/openbox-3/themerc" ''
     border.width: 1
     padding.width: 6
     padding.height: 5
-    window.active.border.color: #5e81ac
+    window.active.border.color: #777777
     window.inactive.border.color: #454b55
     window.active.title.bg: Flat Solid
-    window.active.title.bg.color: #303640
+    window.active.title.bg.color: #383838
     window.inactive.title.bg: Flat Solid
-    window.inactive.title.bg.color: #252930
+    window.inactive.title.bg.color: #252525
     window.active.label.bg: Parentrelative
     window.inactive.label.bg: Parentrelative
     window.active.label.text.color: #f0f3f7
@@ -35,13 +19,13 @@ let
     window.inactive.button.unpressed.bg: Parentrelative
     window.inactive.button.unpressed.image.color: #aab2bf
     menu.items.bg: Flat Solid
-    menu.items.bg.color: #252930
+    menu.items.bg.color: #252525
     menu.items.text.color: #eceff4
     menu.items.active.bg: Flat Solid
-    menu.items.active.bg.color: #40536b
+    menu.items.active.bg.color: #555555
     menu.items.active.text.color: #ffffff
     menu.title.bg: Flat Solid
-    menu.title.bg.color: #303640
+    menu.title.bg.color: #383838
     menu.title.text.color: #ffffff
   '';
   gtk3 = pkgs.writeText "gtk-settings.ini" ''
@@ -56,79 +40,239 @@ let
     gtk-icon-theme-name="Adwaita"
     gtk-font-name="DejaVu Sans 10"
   '';
+  rofiTheme = pkgs.writeText "lite.rasi" ''
+    * { background-color: #252525; text-color: #eeeeee; font: "DejaVu Sans 12"; }
+    window { width: 480px; border: 1px; border-color: #777777; padding: 16px; }
+    mainbox { spacing: 12px; }
+    inputbar { padding: 10px; background-color: #383838; children: [ prompt, entry ]; spacing: 8px; }
+    listview { lines: 7; spacing: 4px; }
+    element { padding: 9px; children: [ element-icon, element-text ]; spacing: 10px; }
+    element selected { background-color: #555555; }
+    element-icon { size: 24px; background-color: transparent; }
+    element-text { background-color: transparent; text-color: inherit; }
+  '';
   panel = pkgs.writeText "tint2rc" ''
-    rounded = 8
-    border_width = 1
-    background_color = #141e2b 100
-    border_color = #61758b 100
-    rounded = 5
-    border_width = 0
-    background_color = #40536b 100
-    border_color = #40536b 100
-    panel_items = PPPTSBC
-    panel_position = top center horizontal
-    panel_size = 96% 42
-    panel_margin = 0 10
-    panel_padding = 12 4 8
-    panel_background_id = 1
-    panel_dock = 0
-    panel_layer = top
-    strut_policy = follow_size
-    taskbar_mode = single_desktop
-    taskbar_padding = 0 0 4
-    taskbar_background_id = 0
-    task_text = 1
-    task_icon = 1
-    task_centered = 0
-    task_maximum_size = 240 34
-    task_padding = 8 2 4
-    task_font = DejaVu Sans 11
-    task_font_color = #d8dee9 100
-    task_active_font_color = #eceff4 100
-    task_background_id = 0
-    task_active_background_id = 2
-    systray_padding = 4 0 4
-    systray_background_id = 0
-    systray_icon_size = 22
-    time1_format = %H:%M
-    time1_font = DejaVu Sans Bold 12
-    time2_format = %a, %d.%m
-    time2_font = DejaVu Sans 9
-    clock_font_color = #eceff4 100
-    clock_padding = 8 0
-    clock_background_id = 0
-    battery = 1
-    battery_hide = never
-    bat1_format = %p
-    bat2_format = %t
-    battery_tooltip_enabled = 1
-    battery_low_status = 15
-    battery_font_color = #d8dee9 100
-    battery_padding = 6 0
-    battery_background_id = 0
-    bat1_font = DejaVu Sans Bold 12
-    bat2_font = DejaVu Sans 9
-    button = new
-    button_text = NIXOS
-    button_font = DejaVu Sans Bold 11
-    button_font_color = #f5c6a5 100
-    button_background_id = 2
-    button_padding = 12 0 0
-    button_lclick_command = ${pkgs.xdotool}/bin/xdotool key super+space
-    button = new
-    button_text = Терминал
-    button_font = DejaVu Sans 11
-    button_font_color = #eceff4 100
-    button_background_id = 0
-    button_padding = 10 0 0
-    button_lclick_command = ${pkgs.lxterminal}/bin/lxterminal
-    button = new
-    button_text = Файлы
-    button_font = DejaVu Sans 11
-    button_font_color = #eceff4 100
-    button_background_id = 0
-    button_padding = 10 0 0
-    button_lclick_command = ${pkgs.pcmanfm}/bin/pcmanfm
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+##
+## Configuration for tint2 panel.
+
+#-------------------------------------
+# Backgrounds
+# Background 1: Panel, Tooltip
+rounded = 0
+border_width = 0
+border_sides = TBLR
+border_content_tint_weight = 0
+background_content_tint_weight = 0
+background_color = #252525 100
+border_color = #000000 0
+background_color_hover = #000000 0
+border_color_hover = #000000 0
+background_color_pressed = #000000 0
+border_color_pressed = #000000 0
+
+# Background 2: Battery, Button, Default task, Executor, Inactive desktop name, Normal task, Systray
+rounded = 10
+border_width = 0
+border_sides = TBLR
+border_content_tint_weight = 0
+background_content_tint_weight = 0
+background_color = #383838 100
+border_color = #000000 0
+background_color_hover = #383838 100
+border_color_hover = #000000 0
+background_color_pressed = #383838 100
+border_color_pressed = #000000 0
+
+# Background 3: Active desktop name, Active task
+rounded = 10
+border_width = 0
+border_sides = TBLR
+border_content_tint_weight = 0
+background_content_tint_weight = 0
+background_color = #626262 100
+border_color = #000000 0
+background_color_hover = #626262 100
+border_color_hover = #000000 0
+background_color_pressed = #626262 100
+border_color_pressed = #000000 0
+
+# Background 4: Iconified task
+rounded = 10
+border_width = 0
+border_sides = TBLR
+border_content_tint_weight = 0
+background_content_tint_weight = 0
+background_color = #a0a0a0 100
+border_color = #000000 0
+background_color_hover = #a0a0a0 100
+border_color_hover = #000000 0
+background_color_pressed = #a0a0a0 100
+border_color_pressed = #000000 0
+
+# Background 5: Urgent task
+rounded = 10
+border_width = 0
+border_sides = TBLR
+border_content_tint_weight = 0
+background_content_tint_weight = 0
+background_color = #e06b74 100
+border_color = #000000 0
+background_color_hover = #e06b74 100
+border_color_hover = #000000 0
+background_color_pressed = #e06b74 100
+border_color_pressed = #000000 0
+
+#-------------------------------------
+# Panel
+panel_items = PLTSBC
+panel_size = 100% 38
+panel_margin = 0 0
+panel_padding = 6 6 6
+panel_background_id = 1
+wm_menu = 1
+panel_dock = 0
+panel_pivot_struts = 0
+panel_position = top center horizontal
+panel_layer = top
+panel_monitor = all
+panel_shrink = 0
+autohide = 0
+autohide_show_timeout = 0
+autohide_hide_timeout = 0.5
+autohide_height = 2
+strut_policy = follow_size
+panel_window_name = tint2
+disable_transparency = 1
+mouse_effects = 1
+font_shadow = 0
+mouse_hover_icon_asb = 100 0 10
+mouse_pressed_icon_asb = 100 0 0
+scale_relative_to_dpi = 0
+scale_relative_to_screen_height = 0
+
+#-------------------------------------
+# Taskbar
+taskbar_mode = single_desktop
+taskbar_hide_if_empty = 1
+taskbar_padding = 0 0 6
+taskbar_background_id = 0
+taskbar_active_background_id = 0
+taskbar_name = 0
+taskbar_hide_inactive_tasks = 0
+taskbar_hide_different_monitor = 0
+taskbar_hide_different_desktop = 0
+taskbar_always_show_all_desktop_tasks = 0
+taskbar_name_padding = 10 0
+taskbar_name_background_id = 2
+taskbar_name_active_background_id = 3
+taskbar_name_font = DejaVu Sans 10
+taskbar_name_font_color = #ffffff 100
+taskbar_name_active_font_color = #ffffff 100
+taskbar_distribute_size = 1
+taskbar_sort_order = none
+task_align = left
+
+#-------------------------------------
+# Task
+task_text = 1
+task_icon = 1
+task_centered = 0
+urgent_nb_of_blink = 6
+task_maximum_size = 180 30
+task_padding = 10 5 5
+task_font = DejaVu Sans 9
+task_tooltip = 1
+task_thumbnail = 0
+task_thumbnail_size = 256
+task_font_color = #ffffff 100
+task_normal_font_color = #ffffff 100
+task_active_font_color = #ffffff 100
+task_urgent_font_color = #ffffff 100
+task_iconified_font_color = #252525 100
+task_background_id = 2
+task_normal_background_id = 2
+task_active_background_id = 3
+task_urgent_background_id = 5
+task_iconified_background_id = 4
+mouse_left = toggle_iconify
+mouse_middle = shade
+mouse_right = none
+mouse_scroll_up = toggle
+mouse_scroll_down = iconify
+
+#-------------------------------------
+# System tray (notification area)
+systray_padding = 10 0 8
+systray_background_id = 2
+systray_sort = right2left
+systray_icon_size = 16
+systray_icon_asb = 100 0 0
+systray_monitor = primary
+systray_name_filter = 
+
+#-------------------------------------
+# Launcher
+launcher_padding = 10 0 5
+launcher_background_id = 2
+launcher_icon_background_id = 0
+launcher_icon_size = 20
+launcher_icon_asb = 100 0 0
+launcher_icon_theme_override = 0
+startup_notifications = 1
+launcher_tooltip = 1
+
+#-------------------------------------
+# Clock
+time1_format = %H:%M
+time2_format = %d.%m
+time1_font = DejaVu Sans Bold 12
+time1_timezone = 
+time2_timezone = 
+clock_font_color = #ffffff 100
+clock_padding = 0 0
+clock_background_id = 0
+clock_tooltip = %A, %d %B %Y
+clock_tooltip_timezone = 
+clock_lclick_command = 
+clock_rclick_command = 
+clock_mclick_command = 
+clock_uwheel_command = 
+clock_dwheel_command = 
+
+#-------------------------------------
+# Battery
+battery_tooltip = 1
+battery_low_status = 20
+battery_low_cmd = 
+battery_full_cmd = 
+bat1_font = DejaVu Sans 10
+battery_font_color = #ffffff 100
+bat1_format = %p
+bat2_format = 
+battery_padding = 10 0
+battery_background_id = 2
+battery_hide = never
+battery_lclick_command = 
+battery_rclick_command = 
+battery_mclick_command = 
+battery_uwheel_command = 
+battery_dwheel_command = 
+ac_connected_cmd = 
+ac_disconnected_cmd = 
+
+#-------------------------------------
+# NixOS adaptation
+button = new
+button_text = Apps
+button_font = DejaVu Sans Bold 11
+button_font_color = #ffffff 100
+button_padding = 12 0
+button_background_id = 2
+button_lclick_command = ${pkgs.rofi}/bin/rofi -show drun -theme "${rofiTheme}"
+launcher_item_app = ${pkgs.lxterminal}/share/applications/lxterminal.desktop
+launcher_item_app = ${pkgs.pcmanfm}/share/applications/pcmanfm.desktop
+
   '';
   menu = pkgs.writeText "openbox-menu.xml" ''
     <?xml version="1.0" encoding="UTF-8"?>
@@ -171,12 +315,12 @@ let
     </openbox_config>
   '';
   startup = pkgs.writeShellScript "openbox-autostart" ''
-    ${pkgs.feh}/bin/feh --no-fehbg --bg-fill "${wallpaper}"
+    ${pkgs.xorg.xsetroot}/bin/xsetroot -solid '#4a4a4a'
     ${pkgs.tint2}/bin/tint2 -c "${panel}" &
     ${pkgs.networkmanagerapplet}/bin/nm-applet &
   '';
 in {
-  environment.systemPackages = [ pkgs.feh pkgs.tint2 pkgs.gnome-themes-extra pkgs.adwaita-icon-theme theme ];
+  environment.systemPackages = [ pkgs.rofi pkgs.tint2 pkgs.gnome-themes-extra pkgs.adwaita-icon-theme theme ];
   services.xserver.displayManager.sessionCommands = ''
     mkdir -p "$HOME/.config/openbox" "$HOME/.config/gtk-3.0" "$HOME/.themes"
     ln -sfn "${theme}/share/themes/Lite" "$HOME/.themes/Lite"
