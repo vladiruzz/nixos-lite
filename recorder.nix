@@ -1,8 +1,12 @@
 { pkgs, ... }:
 let
   launcher = pkgs.writeShellScriptBin "elcard-gui" ''
-    set -eu
-    downloads="$(${pkgs.xdg-user-dirs}/bin/xdg-user-dir DOWNLOAD)"
+    set -euo pipefail
+    export PATH="${pkgs.nix}/bin:${pkgs.coreutils}/bin:$PATH"
+    logdir="''${XDG_STATE_HOME:-$HOME/.local/state}/elcard-recorder"
+    mkdir -p "$logdir"
+    log="$logdir/launch.log"
+    downloads="$(${pkgs.xdg-user-dirs}/bin/xdg-user-dir DOWNLOAD || true)"
     for folder in "$HOME" "$downloads" "$HOME/Загрузки" "$HOME/Downloads"; do
       for name in elcard-adc-linux elcard-adc-linux-main elcard-adc-linux-master; do
         source="$folder/$name"
@@ -13,7 +17,15 @@ let
             exit 1
           fi
           export ELCARD_NIXPKGS="${pkgs.path}"
-          exec ${pkgs.bash}/bin/bash ./run-nixos.sh "$@"
+          printf 'Source: %s\nNixpkgs: %s\n' "$source" "$ELCARD_NIXPKGS" > "$log"
+          ${pkgs.libnotify}/bin/notify-send "Регистратор E-502" "Подготовка программы. При необходимости Nix выполнит сборку." || true
+          if ${pkgs.bash}/bin/bash ./run-nixos.sh "$@" 2>&1 | tee -a "$log"; then
+            exit 0
+          else
+            ${pkgs.zenity}/bin/zenity --error --title="Регистратор E-502" --text="Не удалось запустить программу. Журнал: $log" || true
+            ${pkgs.zenity}/bin/zenity --text-info --title="Журнал запуска E-502" --filename="$log" --width=720 --height=420 || true
+            exit 1
+          fi
         fi
       done
     done
