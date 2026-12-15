@@ -15,12 +15,12 @@ let
           cd "$source"
           systemPkgs="${pkgs.path}"
           printf 'Source: %s\nSystem nixpkgs: %s\n' "$source" "$systemPkgs" > "$log"
-          ${pkgs.libnotify}/bin/notify-send "Регистратор E-502" "Подготовка сборки с системными библиотеками." || true
-          # Always override the project's pinned nixpkgs. Never run its default app.
-          if ${pkgs.nix}/bin/nix build . --no-write-lock-file \
+          ${pkgs.libnotify}/bin/notify-send "Регистратор E-502" "Подготовка регистратора с OpenZL и системными библиотеками." || true
+          # Build the OpenZL-enabled package with system nixpkgs; keep its own GC root.
+          if ${pkgs.nix}/bin/nix build .#recorder-with-openzl --no-write-lock-file \
               --override-input nixpkgs "path:$systemPkgs" \
-              --out-link result-native --max-jobs 1 --cores 2 2>&1 | tee -a "$log" &&
-             ./result-native/bin/elcard-gui "$@" 2>&1 | tee -a "$log"; then
+              --out-link result-native-openzl --max-jobs 1 --cores 2 2>&1 | tee -a "$log" &&
+             ./result-native-openzl/bin/elcard-gui "$@" 2>&1 | tee -a "$log"; then
             exit 0
           else
             ${pkgs.zenity}/bin/zenity --error --title="Регистратор E-502" --text="Не удалось запустить программу. Журнал: $log" || true
