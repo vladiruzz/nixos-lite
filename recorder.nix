@@ -13,19 +13,57 @@ let
         source="$folder/$name"
         if [ -f "$source/flake.nix" ] && [ -f "$source/CMakeLists.txt" ]; then
           cd "$source"
+          source="$(pwd -P)"
           systemPkgs="${pkgs.path}"
+          result="$source/result-native-openzl"
+          stamp="$logdir/build-key"
           printf 'Source: %s\nSystem nixpkgs: %s\n' "$source" "$systemPkgs" > "$log"
-          ${pkgs.libnotify}/bin/notify-send "Регистратор E-502" "Подготовка регистратора с OpenZL и системными библиотеками." || true
-          # Build the OpenZL-enabled package with system nixpkgs; keep its own GC root.
-          if ${pkgs.nix}/bin/nix build .#recorder-with-openzl --no-write-lock-file \
-              --override-input nixpkgs "path:$systemPkgs" \
-              --out-link result-native-openzl --max-jobs 1 --cores 2 2>&1 | tee -a "$log" &&
-             ./result-native-openzl/bin/elcard-gui "$@" 2>&1 | tee -a "$log"; then
-            exit 0
-          else
+
+          # Nix Git flakes use tracked files. Include the commit and any
+          # uncommitted tracked changes, not recordings or result symlinks.
+          # The installed system's nixpkgs path is part of the key.
+          buildKey=""
+          if [ "$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null || true)" = "$source" ]; then
+            if fingerprint="$(
+              {
+                printf '%s\n' "$source" "$systemPkgs" "recorder-with-openzl" "launcher-cache-v1" &&
+                ${pkgs.git}/bin/git rev-parse HEAD &&
+                ${pkgs.git}/bin/git diff --no-ext-diff --no-textconv --binary HEAD --
+              } | sha256sum
+            )"; then
+              buildKey="$fingerprint"
+            fi
+          fi
+
+          launchError() {
             ${pkgs.zenity}/bin/zenity --error --title="Регистратор E-502" --text="Не удалось запустить программу. Журнал: $log" || true
             ${pkgs.zenity}/bin/zenity --text-info --title="Журнал запуска E-502" --filename="$log" --width=720 --height=420 || true
             exit 1
+          }
+
+          target="$(readlink -f "$result" 2>/dev/null || true)"
+          if [ -n "$buildKey" ] && [ -x "$result/bin/elcard-gui" ] &&
+             [ -x "$result/bin/zli" ] && [ -n "$target" ] &&
+             [ "$(cat "$stamp" 2>/dev/null || true)" = "$buildKey $target" ]; then
+            printf 'Cache hit: %s\nStarting without Nix evaluation or build.\n' "$target" | tee -a "$log"
+          else
+            printf 'Cache miss: checking/building recorder with system nixpkgs.\n' | tee -a "$log"
+            ${pkgs.libnotify}/bin/notify-send "Регистратор E-502" "Подготовка регистратора с OpenZL и системными библиотеками." || true
+            if ! ${pkgs.nix}/bin/nix build .#recorder-with-openzl --no-write-lock-file \
+                --override-input nixpkgs "path:$systemPkgs" \
+                --out-link "$result" --max-jobs 1 --cores 2 2>&1 | tee -a "$log"; then
+              launchError
+            fi
+            if [ -n "$buildKey" ]; then
+              tmpStamp="$(mktemp "$logdir/build-key.XXXXXX")"
+              printf '%s %s\n' "$buildKey" "$(readlink -f "$result")" > "$tmpStamp"
+              mv -f "$tmpStamp" "$stamp"
+            fi
+          fi
+          if "$result/bin/elcard-gui" "$@" 2>&1 | tee -a "$log"; then
+            exit 0
+          else
+            launchError
           fi
         fi
       done
